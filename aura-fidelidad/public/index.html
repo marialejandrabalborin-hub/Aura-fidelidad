@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Aura Beauty · Tarjeta de fidelidad</title>
+  <meta name="description" content="Tu tarjeta de sellos de Aura Beauty. Completá 10 servicios y llevate 50% OFF.">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Aura Beauty">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <main id="app" aria-live="polite"></main>
+
+  <!-- Escáner -->
+  <dialog id="scanner" class="sheet">
+    <div class="sheet-head">
+      <h2>Escaneá el QR del local</h2>
+      <button class="icon-btn" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="video-wrap">
+      <video id="video" playsinline muted></video>
+      <div class="frame"></div>
+    </div>
+    <p class="muted center" id="scan-status">Apuntá la cámara al QR impreso en Aura Beauty</p>
+    <details class="manual">
+      <summary>¿No funciona la cámara?</summary>
+      <form id="manual-form" class="row">
+        <input id="manual-code" placeholder="Código del local" autocomplete="off" autocapitalize="characters">
+        <button class="btn small">OK</button>
+      </form>
+    </details>
+  </dialog>
+
+  <!-- Confirmación del local (PIN) -->
+  <dialog id="pin-dialog" class="sheet">
+    <div class="sheet-head">
+      <h2 id="pin-title">Confirmación del local</h2>
+      <button class="icon-btn" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <form id="pin-form">
+      <div id="service-wrap">
+        <label class="label">Servicio realizado</label>
+        <div class="chips" id="service-chips"></div>
+      </div>
+      <label class="label" for="pin">PIN de la esteticista</label>
+      <input id="pin" class="pin" inputmode="numeric" type="password" maxlength="8" autocomplete="off" placeholder="••••" required>
+      <p class="error" id="pin-error"></p>
+      <button class="btn" id="pin-submit">Confirmar</button>
+      <p class="muted center tiny">Pasale el celu a tu esteticista para que ingrese el PIN 💅</p>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <script src="/app.js" defer></script>
+</body>
+</html>

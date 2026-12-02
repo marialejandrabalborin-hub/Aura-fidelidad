@@ -1,0 +1,13 @@
+{
+  "name": "aura-beauty-fidelidad",
+  "version": "1.0.0",
+  "description": "Tarjeta de fidelidad digital (PWA) para Aura Beauty: 10 sellos, 50% OFF, QR y recordatorios semanales.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "claves": "node scripts/generar-claves.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED"
+}

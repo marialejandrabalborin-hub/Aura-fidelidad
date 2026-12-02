@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aura Beauty · Panel del local</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    main { max-width: 900px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #2c0f1f; }
+    th { color: var(--muted); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; background: #2a0c1d; font-weight: 700; }
+    .pill.full { background: var(--pink); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stats .panel { margin: 0; text-align: center; }
+    .stats b { display: block; font-size: 28px; color: var(--pink-2); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .table-wrap { overflow-x: auto; }
+    /* Cartel para imprimir */
+    #poster { display: none; }
+    @media print {
+      @page { size: A5 portrait; margin: 0; }
+      body { background: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      main > *:not(#poster) { display: none !important; }
+      #poster { display: flex !important; }
+    }
+    .poster {
+      width: 148mm; height: 209mm; margin: 0 auto; background: #000; color: #fff; flex-direction: column; align-items: center;
+      justify-content: center; gap: 6mm; text-align: center; padding: 10mm; border: 1.5px solid var(--pink); border-radius: 6mm;
+    }
+    .poster img.logo { width: 42mm; height: 42mm; border-radius: 50%; }
+    .poster .qr { background: #fff; padding: 5mm; border-radius: 5mm; box-shadow: 0 0 10mm rgba(255, 46, 154, .6); }
+    .poster .qr img { width: 62mm; height: 62mm; display: block; }
+    .poster h1 { font-size: 9mm; text-shadow: var(--glow); text-transform: uppercase; }
+    .poster p { margin: 0; font-size: 4.2mm; color: #f9a9d0; font-weight: 600; }
+    .poster .steps { font-size: 3.6mm; color: #fff; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <main id="admin"></main>
+  <div id="toast" role="status"></div>
+  <script>
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const root = $('#admin');
+  let key = sessionStorage.getItem('aura_admin') || '';
+  let data = null;
+
+  async function api(path, body) {
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Error');
+    return j;
+  }
+  function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 3000); }
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (t) => t ? new Date(t).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: '2-digit' }) : '—';
+
+  function login() {
+    root.innerHTML = `<header class="brand small"><img src="/icons/logo.png" alt=""><h1 class="neon-title" style="font-size:18px">Panel del local</h1></header>
+      <section class="panel" style="max-width:420px;margin:0 auto">
+        <form id="f"><label class="label">Clave de administración</label><input id="k" type="password" required>
+        <p class="error" id="e"></p><button class="btn">Entrar</button></form></section>`;
+    $('#f').onsubmit = async (ev) => { ev.preventDefault(); key = $('#k').value; try { await load(); sessionStorage.setItem('aura_admin', key); } catch (e) { $('#e').textContent = e.message; } };
+  }
+
+  async function load() { data = await api('/api/admin/clients'); draw(); }
+
+  function draw() {
+    const cs = data.clients;
+    const qrUrl = `${location.origin}/?c=${encodeURIComponent(data.qrCode)}`;
+    const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=0&data=${encodeURIComponent(qrUrl)}`;
+    const weekAgo = Date.now() - 7 * 86400e3;
+    root.innerHTML = `
+      <header class="brand small"><img src="/icons/logo.png" alt=""><h1 class="neon-title" style="font-size:18px">Panel del local</h1></header>
+      <div class="stats">
+        <div class="panel"><b>${cs.length}</b>clientas</div>
+        <div class="panel"><b>${cs.filter((c) => c.lastVisit > weekAgo).length}</b>vinieron esta semana</div>
+        <div class="panel"><b>${cs.filter((c) => c.stamps >= c.total - 1).length}</b>con 50% OFF desbloqueado</div>
+        <div class="panel"><b>${cs.filter((c) => c.push).length}</b>con avisos activos</div>
+      </div>
+      ${data.pushEnabled ? '' : '<p class="panel">⚠️ Las notificaciones están desactivadas: faltan las claves VAPID en el servidor (ver README).</p>'}
+      <div class="toolbar">
+        <button class="btn small" id="print">🖨️ Imprimir cartel QR</button>
+        <button class="btn small ghost" id="remind">🔔 Enviar recordatorio a todas</button>
+        <a class="btn small dark" href="${qrImg}" target="_blank" rel="noopener">⬇️ Descargar solo el QR</a>
+      </div>
+      <p class="muted tiny">El QR abre: ${esc(qrUrl)}</p>
+      <section class="panel table-wrap">
+        <table><thead><tr><th>Clienta</th><th>Celular</th><th>Sellos</th><th>Última visita</th><th>Canjes</th><th>Avisos</th><th></th></tr></thead>
+        <tbody>${cs.map((c) => `<tr>
+          <td><b>${esc(c.name)}</b></td>
+          <td><a style="color:var(--pink-2)" href="https://wa.me/549${esc(c.phone)}" target="_blank" rel="noopener">${esc(c.phone)}</a></td>
+          <td><span class="pill ${c.stamps >= c.total - 1 ? 'full' : ''}">${c.stamps}/${c.total}</span></td>
+          <td>${fmt(c.lastVisit)}</td><td>${c.completed}</td><td>${c.push ? '✅' : '—'}</td>
+          <td>${c.push ? `<button class="link" data-remind="${c.id}">Avisar</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Todavía no hay clientas registradas</td></tr>'}
+        </tbody></table>
+      </section>
+      <section id="poster" class="poster">
+        <img class="logo" src="/icons/logo.png" alt="">
+        <h1>Tarjeta de fidelidad</h1>
+        <p>Completá 10 servicios y llevate un 50% OFF en el décimo 💖</p>
+        <div class="qr"><img src="${qrImg}" alt="QR"></div>
+        <div class="steps"><b>1.</b> Escaneá con la cámara y creá tu tarjeta<br><b>2.</b> Anclala en tu pantalla de inicio<br><b>3.</b> En cada visita tocá “Escanear QR” y sumá tu sello</div>
+        <p>San Martín 205 · @aura.beauty777_ · 381 5618414</p>
+      </section>`;
+    $('#print').onclick = () => { const img = $('#poster .qr img'); img.complete ? print() : (img.onload = () => print()); };
+    $('#remind').onclick = () => remind();
+    root.querySelectorAll('[data-remind]').forEach((b) => (b.onclick = () => remind(b.dataset.remind)));
+  }
+
+  async function remind(clientId) {
+    if (!confirm(clientId ? '¿Enviar recordatorio a esta clienta?' : '¿Enviar recordatorio ahora a TODAS las clientas con avisos activos?')) return;
+    try { const r = await api('/api/admin/remind-now', { clientId }); toast(r.note || `Enviados: ${r.sent}`); load(); } catch (e) { toast(e.message); }
+  }
+
+  key ? load().catch(login) : login();
+  </script>
+</body>
+</html>
